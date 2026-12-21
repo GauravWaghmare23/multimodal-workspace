@@ -1,5 +1,6 @@
-import express from "express"
-import dotenv from "dotenv"
+import express from "express";
+import dotenv from "dotenv";
+import proxy from "express-http-proxy";
 
 dotenv.config();
 
@@ -14,6 +15,8 @@ app.get("/health", (req, res) => {
         timestamp: new Date()
     });
 });
+
+app.use("/auth",proxy(process.env.AUTH_SERVICE_URL));
 
 app.listen(port, () => {
     console.log(`Gateway is running on http://localhost:${port}`);

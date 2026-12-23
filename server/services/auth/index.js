@@ -7,10 +7,14 @@ import morgan from "morgan";
 import errorHandler from "./middleware/error.middleware.js";
 import connectDb from "./config/db.js";
 import mongoose from "mongoose";
+import cookieParser from "cookie-parser";
+import loginRouter from "./route/auth.route.js";
 
 dotenv.config();
 
 const app = express();
+
+app.use(cookieParser());
 
 const PORT = Number(process.env.PORT);
 const NODE_ENV = process.env.NODE_ENV;
@@ -18,12 +22,21 @@ const NODE_ENV = process.env.NODE_ENV;
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
     throw new Error("Invalid PORT configuration");
 }
-
+    
 // Security middleware
-app.use(helmet());
+app.use(helmet({
+    crossOriginOpenerPolicy: {
+        policy: "same-origin-allow-popups"
+    }
+}));
 
 // CORS configuration
-app.use(cors());
+app.use(cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"]
+}));
 
 // Request parsing
 app.use(express.json({ limit: "10kb" }));
@@ -34,8 +47,10 @@ if (NODE_ENV !== "test") {
     app.use(morgan(NODE_ENV === "production" ? "combined" : "dev"));
 }
 
+app.use("/api/v1/auth", loginRouter);
+
 // Health check
-app.get("/health", (req, res) => {
+app.get("/api/v1/auth/health", (req, res) => {
     res.status(200).json({
         success: true,
         status: "healthy",
